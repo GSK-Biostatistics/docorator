@@ -69,6 +69,16 @@ html, body { height: 100%; }
   margin: 1.25in 1in;
 }
 
+/* @page supplies print-only counters; ordinary HTML has no page-number label.
+  Margin boxes require Chromium 131 or newer. */
+@media print {
+  /* @page supplies the margins. The browser's default body margin can push
+     the full-height layout onto an otherwise empty extra page. */
+  body {
+    margin: 0;
+  }
+}
+
 /* Simulate landscape page in browser */
 @media screen {
   body {

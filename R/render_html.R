@@ -67,11 +67,12 @@ render_html <- function(x, display_loc = NULL) {
     paste(collapse = "\n")
 
   fontsize_css <- paste0("body * { font-size: ", x$fontsize, "pt; }")
+  page_number_css <- html_page_number_css(x$header, x$footer, x$fontsize)
 
   doc <- htmltools::save_html(
     htmltools::tagList(
       htmltools::tags$head(htmltools::HTML(paste0(
-        "<style>", css, "\n", fontsize_css, "</style>"
+        "<style>", css, "\n", fontsize_css, "\n", page_number_css, "</style>"
       ))),
       htmltools::HTML(layout_html)
     ),

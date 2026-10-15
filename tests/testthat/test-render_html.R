@@ -1,3 +1,25 @@
+test_that("render html emits requested page counters with the document font", {
+  withr::with_tempdir({
+    x <- as_docorator("Numbered display", display_name = "numbered",
+                      fontsize = 12, save_object = FALSE)
+    expect_message(render_html(x), "Document created")
+    html <- paste(readLines("numbered.html"), collapse = "\n")
+    expect_match(html, '@top-right { content: "Page " counter(page) " of " counter(pages)', fixed = TRUE)
+    expect_match(html, "font-size: 12pt;", fixed = TRUE)
+    expect_false(grepl("Page (print only)", html, fixed = TRUE))
+    expect_match(html, '<span class="hf-page-number" hidden aria-hidden="true"></span>', fixed = TRUE)
+    expect_match(html, "margin-bottom: -1.4em;", fixed = TRUE)
+    body <- xml2::xml_find_first(xml2::read_html("numbered.html"), ".//body")
+    expect_false(grepl("Page", xml2::xml_text(body), fixed = TRUE))
+    expect_false(grepl("_DOCORATOR_PAGE_PLACEHOLDER_", html, fixed = TRUE))
+
+    x$header <- NULL
+    suppressMessages(render_html(x))
+    html <- paste(readLines("numbered.html"), collapse = "\n")
+    expect_false(grepl("counter(page)", html, fixed = TRUE))
+  })
+})
+
 test_that("render html works - string", {
   withr::with_tempdir({
     suppressMessages(
