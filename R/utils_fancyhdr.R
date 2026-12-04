@@ -446,34 +446,23 @@ process_rows_html <- function(x, type = c("head", "foot")) {
 
 #' Build @page margin-box CSS for "Page X of Y" (print/PDF only)
 #'
+#' Only the counter goes in the margin box; any other text in the cell stays in
+#' the HTML header.
+#'
 #' @noRd
 html_page_number_css <- function(header, footer, fontsize) {
   placeholder <- "_DOCORATOR_PAGE_PLACEHOLDER_"
-
-  # escape for a CSS string; '<' is escaped so text can't close the <style> tag
-  css_string <- function(text) {
-    text |>
-      stringr::str_replace_all(stringr::fixed("\\"), "\\\\") |>
-      stringr::str_replace_all(stringr::fixed('"'), '\\"') |>
-      stringr::str_replace_all(stringr::fixed("\r"), "") |>
-      stringr::str_replace_all(stringr::fixed("\n"), "\\a ") |>
-      stringr::str_replace_all(stringr::fixed("<"), "\\3c ")
-  }
 
   margin_css <- function(rows, edge) {
     if (is.null(rows)) return(character())
     rows <- purrr::map_dfr(rows, as_tibble_fancyrow)
     purrr::map_chr(c("left", "center", "right"), \(position) {
-      text <- as.character(rows[[position]])
-      text <- text[stringr::str_detect(text, stringr::fixed(placeholder)) %in% TRUE]
-      if (!length(text)) return("")
-      content <- css_string(paste(text, collapse = "\n")) |>
-        stringr::str_replace_all(
-          stringr::fixed(placeholder),
-          'Page " counter(page) " of " counter(pages) "'
-        )
+      has_page_number <- stringr::str_detect(
+        as.character(rows[[position]]), stringr::fixed(placeholder)
+      )
+      if (!any(has_page_number, na.rm = TRUE)) return("")
       paste0(
-        "@", edge, "-", position, ' { content: "', content, '"; ',
+        "@", edge, "-", position, ' { content: "Page " counter(page) " of " counter(pages); ',
         "font-family: Courier, 'Courier New', monospace; font-size: ", fontsize, "pt; }"
       )
     })
@@ -484,7 +473,6 @@ html_page_number_css <- function(header, footer, fontsize) {
   if (!length(rules)) return("")
   paste0("@page {\n", paste(rules, collapse = "\n"), "\n}")
 }
-
 #' Calculate desired header or footer height for the document
 
 #' @param x header or footer
