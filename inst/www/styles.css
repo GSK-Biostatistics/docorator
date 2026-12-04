@@ -72,6 +72,11 @@ body { margin: 0; }
   margin: 1.25in 1in;
 }
 
+/* default body margin + 100% height overflows onto a blank extra page */
+@media print {
+  body { margin: 0; }
+}
+
 /* Simulate landscape page in browser */
 @media screen {
   body {

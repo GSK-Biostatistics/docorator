@@ -415,20 +415,13 @@ process_rows_html <- function(x, type = c("head", "foot")) {
 
   page_num_placeholder <- "_DOCORATOR_PAGE_PLACEHOLDER_"
 
-  if (any(x == page_num_placeholder, na.rm = TRUE)) {
-    cli::cli_inform(
-      "Page numbering with {.fun doc_pagenum} is not currently available for HTML rendering; removing it from the {type}er."
-    )
-  }
-
   x <- x |>
     dplyr::mutate(
       dplyr::across(dplyr::everything(), \(x) {
         as.character(x) |>
-          # ignore pagenumber placeholder for html
-          # TODO: figure this out for pdf_html
+          # page numbers are added in print CSS, see html_page_number_css()
           stringr::str_replace_all(stringr::fixed(page_num_placeholder), "") |>
-          tidyr::replace_na("") |> 
+          tidyr::replace_na("") |>
           # escape html characters
           htmltools::htmlEscape()
       })
@@ -451,6 +444,35 @@ process_rows_html <- function(x, type = c("head", "foot")) {
     paste(collapse = "\n")
 }
 
+#' Build @page margin-box CSS for "Page X of Y" (print/PDF only)
+#'
+#' Only the counter goes in the margin box; any other text in the cell stays in
+#' the HTML header.
+#'
+#' @noRd
+html_page_number_css <- function(header, footer, fontsize) {
+  placeholder <- "_DOCORATOR_PAGE_PLACEHOLDER_"
+
+  margin_css <- function(rows, edge) {
+    if (is.null(rows)) return(character())
+    rows <- purrr::map_dfr(rows, as_tibble_fancyrow)
+    purrr::map_chr(c("left", "center", "right"), \(position) {
+      has_page_number <- stringr::str_detect(
+        as.character(rows[[position]]), stringr::fixed(placeholder)
+      )
+      if (!any(has_page_number, na.rm = TRUE)) return("")
+      paste0(
+        "@", edge, "-", position, ' { content: "Page " counter(page) " of " counter(pages); ',
+        "font-family: Courier, 'Courier New', monospace; font-size: ", fontsize, "pt; }"
+      )
+    })
+  }
+
+  rules <- c(margin_css(header, "top"), margin_css(footer, "bottom"))
+  rules <- rules[nzchar(rules)]
+  if (!length(rules)) return("")
+  paste0("@page {\n", paste(rules, collapse = "\n"), "\n}")
+}
 #' Calculate desired header or footer height for the document
 
 #' @param x header or footer

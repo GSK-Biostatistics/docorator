@@ -305,18 +305,19 @@ test_that("HTML header and footer processing escapes special characters", {
   expect_true(stringr::str_detect(html, "D &gt; E &amp; F"))
 })
 
-test_that("HTML header and footer processing warns and removes page numbers", {
-  fancyrows <- fancyfoot(fancyrow(
-    left = "Left text",
-    center = doc_pagenum(),
-    right = "Right text"
-  ))
-  rows_df <- purrr::map_dfr(fancyrows, as_tibble_fancyrow)
+test_that("HTML page numbers are removed from rows and added as print CSS", {
+  rows <- fancyfoot(fancyrow(left = "Left", center = doc_pagenum()))
+  rows_df <- purrr::map_dfr(rows, as_tibble_fancyrow)
 
-  expect_snapshot(
-    html <- process_rows_html(rows_df, type = "foot")
-  )
+  expect_no_match(process_rows_html(rows_df, type = "foot"), "PLACEHOLDER")
 
-  expect_false(stringr::str_detect(html, "_DOCORATOR_PAGE_PLACEHOLDER_"))
+  css <- html_page_number_css(NULL, rows, 12)
+  expect_match(css, '@bottom-center { content: "Page " counter(page) " of " counter(pages);', fixed = TRUE)
+  expect_match(css, "font-size: 12pt;", fixed = TRUE)
+  expect_identical(html_page_number_css(NULL, NULL, 12), "")
+})
 
+test_that("HTML page number CSS does not repeat other text in the cell", {
+  header <- fancyhead(fancyrow(right = paste("Draft", doc_pagenum())))
+  expect_no_match(html_page_number_css(header, NULL, 10), "Draft")
 })
