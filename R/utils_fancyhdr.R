@@ -418,15 +418,12 @@ process_rows_html <- function(x, type = c("head", "foot")) {
   x <- x |>
     dplyr::mutate(
       dplyr::across(dplyr::everything(), \(x) {
-        text <- tidyr::replace_na(as.character(x), "")
-        has_page_number <- stringr::str_detect(
-          text, stringr::fixed(page_num_placeholder)
-        )
-        text <- htmltools::htmlEscape(text)
-        # Retain an invisible marker only. The original text and counters are
-        # stored in @page CSS, so ordinary HTML contains no page-number label.
-        text[has_page_number] <- '<span class="hf-page-number" hidden aria-hidden="true"></span>'
-        text
+        as.character(x) |>
+          # page numbers are added in print CSS, see html_page_number_css()
+          stringr::str_replace_all(stringr::fixed(page_num_placeholder), "") |>
+          tidyr::replace_na("") |>
+          # escape html characters
+          htmltools::htmlEscape()
       })
     )
 
@@ -447,13 +444,13 @@ process_rows_html <- function(x, type = c("head", "foot")) {
     paste(collapse = "\n")
 }
 
-#' Build print-only page counters in CSS page-margin boxes
+#' Build @page margin-box CSS for "Page X of Y" (print/PDF only)
 #'
 #' @noRd
 html_page_number_css <- function(header, footer, fontsize) {
   placeholder <- "_DOCORATOR_PAGE_PLACEHOLDER_"
 
-  # Escape CSS strings, including '<' so user text cannot close the style tag.
+  # escape for a CSS string; '<' is escaped so text can't close the <style> tag
   css_string <- function(text) {
     text |>
       stringr::str_replace_all(stringr::fixed("\\"), "\\\\") |>
@@ -466,26 +463,10 @@ html_page_number_css <- function(header, footer, fontsize) {
   margin_css <- function(rows, edge) {
     if (is.null(rows)) return(character())
     rows <- purrr::map_dfr(rows, as_tibble_fancyrow)
-    vapply(c("left", "center", "right"), function(position) {
-      text <- tidyr::replace_na(as.character(rows[[position]]), "")
-      numbered <- stringr::str_detect(text, stringr::fixed(placeholder))
-      if (!any(numbered)) return("")
-
-      alignment <- ""
-      if (edge == "top") {
-        # Margin boxes normally sit above the table header. Extend the box
-        # into the header by its line height, matching .hf-row's 1.4 rhythm.
-        # Keep leading empty rows so a counter in row 2 stays on row 2.
-        last_row <- max(which(numbered))
-        text[!numbered] <- ""
-        text <- text[seq_len(last_row)]
-        alignment <- paste0(
-          "vertical-align: bottom; margin-bottom: ", -1.4 * last_row, "em; "
-        )
-      } else {
-        text <- text[numbered]
-      }
-
+    purrr::map_chr(c("left", "center", "right"), \(position) {
+      text <- as.character(rows[[position]])
+      text <- text[stringr::str_detect(text, stringr::fixed(placeholder)) %in% TRUE]
+      if (!length(text)) return("")
       content <- css_string(paste(text, collapse = "\n")) |>
         stringr::str_replace_all(
           stringr::fixed(placeholder),
@@ -493,12 +474,9 @@ html_page_number_css <- function(header, footer, fontsize) {
         )
       paste0(
         "@", edge, "-", position, ' { content: "', content, '"; ',
-        "font-family: Courier, 'Courier New', monospace; ",
-        "font-size: ", fontsize, "pt; font-weight: normal; font-style: normal; ",
-        "line-height: 1.4; ", alignment,
-        "white-space: pre-wrap; text-align: ", position, "; }"
+        "font-family: Courier, 'Courier New', monospace; font-size: ", fontsize, "pt; }"
       )
-    }, character(1))
+    })
   }
 
   rules <- c(margin_css(header, "top"), margin_css(footer, "bottom"))

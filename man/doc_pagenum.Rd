@@ -7,18 +7,10 @@
 doc_pagenum()
 }
 \value{
-Character placeholder interpreted by the rendering engine.
+character string containing latex code
 }
 \description{
 Automatic page numbering
-}
-\details{
-Use in a header or footer to request "Page X of Y" numbering. For HTML-engine
-PDFs, counters are rendered in CSS page-margin boxes and require Chromium
-131 or newer. They use the document's font size and the requested left,
-center, or right position. Header counters align with the corresponding
-header row. Scrolling HTML displays no page numbers or placeholder labels;
-the numbering instructions are retained in print-only CSS for PDF output.
 }
 \examples{
 doc_pagenum()

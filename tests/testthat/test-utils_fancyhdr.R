@@ -305,54 +305,20 @@ test_that("HTML header and footer processing escapes special characters", {
   expect_true(stringr::str_detect(html, "D &gt; E &amp; F"))
 })
 
-test_that("HTML page numbers have invisible metadata and print margin counters", {
-  fancyrows <- fancyfoot(fancyrow(
-    left = "Left text",
-    center = doc_pagenum(),
-    right = "Right text"
-  ))
-  rows_df <- purrr::map_dfr(fancyrows, as_tibble_fancyrow)
+test_that("HTML page numbers are removed from rows and added as print CSS", {
+  rows <- fancyfoot(fancyrow(left = "Left", center = doc_pagenum()))
+  rows_df <- purrr::map_dfr(rows, as_tibble_fancyrow)
 
-  expect_message(html <- process_rows_html(rows_df, type = "foot"), NA)
-  expect_false(stringr::str_detect(html, "_DOCORATOR_PAGE_PLACEHOLDER_"))
-  expect_match(html, '<span class="hf-page-number" hidden aria-hidden="true"></span>', fixed = TRUE)
-  expect_false(grepl("Page (print only)", html, fixed = TRUE))
+  expect_no_match(process_rows_html(rows_df, type = "foot"), "PLACEHOLDER")
 
-  css <- html_page_number_css(NULL, fancyrows, 12)
+  css <- html_page_number_css(NULL, rows, 12)
   expect_match(css, '@bottom-center { content: "Page " counter(page) " of " counter(pages)', fixed = TRUE)
   expect_match(css, "font-size: 12pt;", fixed = TRUE)
-  expect_match(css, "font-family: Courier, 'Courier New', monospace;", fixed = TRUE)
-  expect_identical(html_page_number_css(NULL, NULL, 10), "")
+  expect_identical(html_page_number_css(NULL, NULL, 12), "")
 })
 
-test_that("HTML page counters align to their header row", {
-  header <- fancyhead(
-    fancyrow(left = "Protocol", right = doc_pagenum()),
-    fancyrow(center = "Title")
-  )
+test_that("HTML page number CSS escapes surrounding text", {
+  header <- fancyhead(fancyrow(right = paste0('A "B" </style>', doc_pagenum())))
   css <- html_page_number_css(header, NULL, 10)
-  expect_match(css, "vertical-align: bottom; margin-bottom: -1.4em;", fixed = TRUE)
-  expect_match(css, "line-height: 1.4;", fixed = TRUE)
-
-  header <- fancyhead(
-    fancyrow(left = "Protocol"),
-    fancyrow(left = "Second row", right = doc_pagenum())
-  )
-  css <- html_page_number_css(header, NULL, 12)
-  expect_match(css, "margin-bottom: -2.8em;", fixed = TRUE)
-  expect_match(css, 'content: "\\a Page " counter(page)', fixed = TRUE)
-})
-
-test_that("HTML page margin content safely preserves surrounding text", {
-  header <- fancyhead(fancyrow(
-    right = paste0('Draft "A" \\ </style>\n', doc_pagenum())
-  ))
-  css <- html_page_number_css(header, NULL, 10)
-  expect_match(css, "@top-right", fixed = TRUE)
-  expect_match(css, '\\"A\\"', fixed = TRUE)
-  expect_match(css, "\\\\", fixed = TRUE)
-  expect_match(css, "\\3c /style>", fixed = TRUE)
-  expect_match(css, "\\a ", fixed = TRUE)
-  expect_false(grepl("</style>", css, fixed = TRUE))
-  expect_false(grepl("_DOCORATOR_PAGE_PLACEHOLDER_", css, fixed = TRUE))
+  expect_match(css, '\\"B\\" \\3c /style>', fixed = TRUE)
 })
