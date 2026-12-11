@@ -9,8 +9,11 @@ Authors@R:
       person(given = "Seongbin", family = "Hong", email = "seongbin.x.hong@gsk.com", role = "ctb"),
       person(given = "Dmytro", family = "Syzonenko", email = "dmytro.x.syzonenko@gsk.com", role = "ctb"),
       person("GlaxoSmithKline Research & Development Limited", role = c("cph", "fnd")))
-Description: A framework for creating production outputs. Users can frame a table, listing, or figure with headers and footers and save to an output file. Stores an intermediate 'docorator' object for reproducibility and rendering to multiple output types.
-License: Apache License 2.0
+Description: A framework for creating production outputs. Users can frame
+    a table, listing, or figure with headers and footers and save to an 
+    output file. Stores an intermediate 'docorator' object for
+    reproducibility and rendering to multiple output types.
+License: Apache License (>= 2)
 Encoding: UTF-8
 Roxygen: list(markdown = TRUE)
 Imports: 
@@ -43,7 +46,7 @@ Suggests:
     ggplot2
 Config/testthat/edition: 3
 VignetteBuilder: knitr
-URL: https://GSK-Biostatistics.github.io/docorator/, https://github.com/GSK-Biostatistics/docorator
+URL: https://gsk-biostatistics.github.io/docorator/, https://github.com/GSK-Biostatistics/docorator
 BugReports: https://github.com/GSK-Biostatistics/docorator/issues
 Depends: 
     R (>= 4.1.0)
