@@ -13,3 +13,4 @@ man/figures/
 ^\.github$
 ^LICENSE$
 ^README\.Rmd$
+^LICENSE\.md$
