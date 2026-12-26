@@ -90,6 +90,17 @@ hf_to_gt_tbl <- function(gt, header, subheader, footer){
       gt <- gt |>
         gt::tab_footnote(footnote = footnote)
     }
+
+    # Place marked gt footnotes before unmarked docorator footnotes unless user changed order
+    footnote_order <- gt$`_options` |>
+      dplyr::filter(.data$parameter == "footnotes_order") |>
+      dplyr::pull(.data$value) |>
+      unlist()
+
+    if (identical(footnote_order, "marks_last")) {
+      gt <- gt |>
+        gt::opt_footnote_order(order = "marks_first")
+    }
   }
   }
   return(gt)

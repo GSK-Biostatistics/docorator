@@ -154,3 +154,63 @@ test_that("prep_obj_rtf - invalid", {
 
   expect_error(prep_obj_rtf(docorator), "For RTF render the display must be class character, gt_tbl, gt_group, PNG, or ggplot, not a number.")
 })
+
+test_that("prep_obj_rtf - gt_tbl footnote order", {
+  my_gt <- gt::exibble |>
+    dplyr::slice_head(n = 2) |>
+    gt::gt() |>
+    gt::tab_footnote(
+      footnote = "gt marked footnote",
+      locations = gt::cells_column_labels(columns = num)
+    )
+
+  docorator <- as_docorator(
+    x = my_gt,
+    footer = fancyfoot(fancyrow(left = "docorator footnote")),
+    display_name = "mytbl",
+    save_object = FALSE
+  )
+
+  gt_display <- prep_obj_rtf(docorator)
+  footnote_order <- gt_display$`_options` |>
+    dplyr::filter(.data$parameter == "footnotes_order") |>
+    dplyr::pull(.data$value) |>
+    unlist()
+
+  expect_equal(footnote_order, "marks_first")
+
+  rtf <- as.character(gt::as_rtf(gt_display))
+  expect_true(grepl("gt marked footnote.*docorator footnote", rtf))
+
+  # Respect explicit preserve_order set on gt table
+  docorator_preserve <- as_docorator(
+    x = my_gt |> gt::opt_footnote_order("preserve_order"),
+    footer = fancyfoot(fancyrow(left = "docorator footnote")),
+    display_name = "mytbl",
+    save_object = FALSE
+  )
+
+  gt_preserve <- prep_obj_rtf(docorator_preserve)
+  preserve_order <- gt_preserve$`_options` |>
+    dplyr::filter(.data$parameter == "footnotes_order") |>
+    dplyr::pull(.data$value) |>
+    unlist()
+
+  expect_equal(preserve_order, "preserve_order")
+
+  # Keep gt default when no docorator footer is supplied
+  docorator_no_footer <- as_docorator(
+    x = my_gt,
+    footer = NULL,
+    display_name = "mytbl",
+    save_object = FALSE
+  )
+
+  gt_no_footer <- prep_obj_rtf(docorator_no_footer)
+  no_footer_order <- gt_no_footer$`_options` |>
+    dplyr::filter(.data$parameter == "footnotes_order") |>
+    dplyr::pull(.data$value) |>
+    unlist()
+
+  expect_equal(no_footer_order, "marks_last")
+})

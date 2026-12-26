@@ -171,3 +171,27 @@ test_that("display_loc can be passed to render_rtf", {
     expect_true(file.exists(file.path("tempdir2", "string.rtf")))
   })
 })
+
+test_that("render_rtf places marked gt footnotes before docorator footnotes", {
+  my_gt <- gt::exibble |>
+    dplyr::slice_head(n = 2) |>
+    gt::gt() |>
+    gt::tab_footnote(
+      footnote = "gt marked footnote",
+      locations = gt::cells_column_labels(columns = num)
+    )
+
+  withr::with_tempdir({
+    docorator <- as_docorator(
+      x = my_gt,
+      footer = fancyfoot(fancyrow(left = "docorator footnote")),
+      display_name = "my_gt_footnotes",
+      display_loc = NULL,
+      save_object = FALSE
+    )
+
+    suppressMessages(render_rtf(docorator))
+    doc <- readLines("my_gt_footnotes.rtf") |> paste0(collapse = "")
+    expect_true(grepl("gt marked footnote.*docorator footnote", doc))
+  })
+})
